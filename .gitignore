@@ -1,6 +1,7 @@
 # Ignored top-level directories (leading slash preserves RRG-Mamba/pycocoevalcap/meteor/data/)
 /Paper/
 /data/
+/data_preproc/
 
 # OS & Python & Jupyter caches
 .DS_Store
