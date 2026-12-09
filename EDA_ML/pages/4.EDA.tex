@@ -1,0 +1,45 @@
+% ==========================================
+% CHÈN VÀO FILE OVERLEAF CỦA BẠN (MỤC 4)
+% ==========================================
+
+\section{Phân tích khám phá dữ liệu (EDA)}
+
+Nhằm cung cấp cái nhìn toàn diện về đặc trưng của tập dữ liệu y tế đa phương thức ViX-Ray trước khi đưa vào huấn luyện mô hình RRG-Mamba, tiến trình Phân tích khám phá dữ liệu (EDA) được thực hiện trên cả hai nhánh: dữ liệu hình ảnh (X-quang) và dữ liệu văn bản (Báo cáo lâm sàng).
+
+\subsection{Phân bố nhãn lâm sàng và mất cân bằng dữ liệu}
+Dữ liệu y tế trong thực tế luôn đối mặt với vấn đề mất cân bằng nghiêm trọng (Class Imbalance)[1], khi số lượng ca bệnh bình thường (Normal) áp đảo các ca bệnh bất thường (Abnormal). Tuy vậy trong tập ViX-Ray, việc phân bố các từ khóa phát hiện bệnh lý (Findings/Impressions) không phản ánh đặc tính này.
+
+\begin{itemize}
+    \item \textbf{Tỷ lệ Bình thường / Bất thường:} Dựa trên phân tích nội dung văn bản, có 0\% báo cáo mang kết luận hoàn toàn bình thường, trong khi 100\% báo cáo ghi nhận các dấu hiệu bệnh lý (như mờ phế trường, tràn dịch, vôi hóa).
+    \item \textbf{Phân bố top 3 kết luận phổ biến:} Các cụm từ xuất hiện với tần suất cao nhất bao gồm: 
+    \begin{enumerate}
+        \item '- hình ảnh nghĩ nhiều đến tổn thương phổi kẽ.' : \textbf{1650}
+        \item '- vôi hóa thành quai động mạch chủ.' : \textbf{366}
+        \item '- bóng mờ tim to.' : \textbf{292}
+    \end{enumerate}
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/class_distribution_ViX-Ray.png}
+    \caption{Phân bố tần suất các cụm từ chẩn đoán chính trong tập ViX-Ray.}
+    \label{fig:class_dist}
+\end{figure}
+
+\textbf{Đề xuất xử lý mất cân bằng:} Sự chênh lệch này có thể khiến mô hình sinh văn bản RRG-Mamba thiên vị (bias), liên tục dự đoán "bất bình thường" để tối ưu hàm mất mát. Ở các pha huấn luyện sau, nhóm đề xuất sử dụng kỹ thuật lấy mẫu theo trọng số trong DataLoader kết hợp với hàm mất mát Focal Loss [11] để phạt nặng các dự đoán sai trên nhóm dữ liệu thiểu số.
+
+\clearpage
+\subsection{Phân tích chất lượng dữ liệu phi cấu trúc}
+
+\textbf{Đặc trưng Hình ảnh (Pixel Intensity Distribution):}
+Mặc dù ảnh đã được chuẩn hóa về định dạng RGB và kích thước $512 \times 512$, độ tương phản và phân bố cường độ sáng (Pixel Intensity) đóng vai trò quyết định đến việc mạng CNN/ViT trích xuất đặc trưng biên (cạnh xương, màng phổi). Phân tích trên tập mẫu ngẫu nhiên [10] cho thấy giá trị cường độ sáng tập trung chủ yếu ở dải \textbf{[0 - 255]}, với giá trị trung bình là \textbf{123.67} và độ lệch chuẩn là \textbf{63.26}[10]. Phân bố này (xem Hình \ref{fig:pixel_dist}) chứng tỏ dữ liệu không bị hiện tượng quá sáng (overexposed) hay quá tối (underexposed), phù hợp cho trích xuất đặc trưng.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/vibrance_ViX-Ray.png}
+    \caption{Biểu đồ phân bố cường độ sáng của ảnh X-quang ViX-Ray.}
+    \label{fig:pixel_dist}
+\end{figure}
+
+\textbf{Đặc trưng Ngôn ngữ Y khoa (N-gram Analysis):}
+Với đặc thù của báo cáo tiếng Việt tại bệnh viện 175, ngôn ngữ thường mang tính khuôn mẫu, lặp lại và súc tích. Khảo sát Bigram (cụm 2 từ) và Trigram (cụm 3 từ) cho thấy các cấu trúc mô tả cấu trúc giải phẫu chiếm ưu thế. Cụ thể, 'tổn\_thương' xuất hiện \textbf{3900} lần và 'tổn\_thương\_phổi' xuất hiện \textbf{3830} lần là những cụm n-gram chủ đạo. Sự chặt chẽ về mặt ngữ cảnh này là cơ sở để mạng Mamba nắm bắt sự phụ thuộc chuỗi dài (long-range dependencies) một cách hiệu quả.

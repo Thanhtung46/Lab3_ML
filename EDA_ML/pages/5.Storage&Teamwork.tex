@@ -1,0 +1,36 @@
+\section{Lưu trữ và quản lý dữ liệu}
+
+Để đảm bảo tính reproducibility và thuận tiện cho việc cộng tác cũng như mở rộng dự án ở các giai đoạn sau (huấn luyện RRG-Mamba), quy trình lưu trữ và quản lý phiên bản được thiết kế chặt chẽ, phân tách rõ ràng giữa dữ liệu lớn (ảnh X-quang) và mã nguồn.
+
+\subsection{Tổ chức cấu trúc thư mục}
+Cấu trúc thư mục của dự án được tổ chức theo tiêu chuẩn khoa học dữ liệu, tách biệt hoàn toàn giữa dữ liệu thô (raw) và dữ liệu đã qua xử lý (processed) để tránh ghi đè và mất mát thông tin.
+
+\begin{verbatim}
+ViXRay-RRG-Mamba/
+|-- data/
+|   |-- raw/                  # Chứa dữ liệu gốc (14GB) tải từ Hugging Face
+|   |-- processed/            # Chứa dataset đã làm sạch và được checkpoint
+|   |-- metadata/             # Các file JSON lưu thông số (vixray_eda_stats.json)
+|-- notebooks/                # Các file Jupyter/Colab notebook (EDA, Preprocessing)
+|-- src/                      # Mã nguồn Python (modules tiền xử lý, utils)
+|-- reports/
+|   |-- figures/              # Các biểu đồ xuất ra từ quá trình EDA
+|   |-- Lab03_Report.pdf      # Báo cáo phân tích định dạng LaTeX
+|-- .gitignore                # Khai báo bỏ qua dữ liệu lớn khi đẩy lên Git
+|-- requirements.txt          # Các thư viện phụ thuộc (pyvi, imagehash, datasets...)
+\end{verbatim}
+
+\subsection{Quản lý mã nguồn với GitHub}
+Toàn bộ mã nguồn, notebook thực nghiệm và tài liệu báo cáo được quản lý phiên bản thông qua hệ thống Git và lưu trữ trên nền tảng GitHub.
+\begin{itemize}
+    \item \textbf{Tracking mã nguồn định kỳ:} Các script tính toán, trích xuất pHash, làm sạch văn bản và phân tích EDA được \textit{commit} theo từng mốc phát triển. Việc này cho phép dễ dàng truy xuất lại các phiên bản mã nguồn cũ (rollback) nếu quá trình tiền xử lý phát sinh lỗi.
+    \item \textbf{Quy tắc quản lý tệp lớn (\texttt{.gitignore}):} Do đặc thù bộ dữ liệu ViX-Ray có kích thước lớn, thư mục \texttt{data/} được khai báo vào tệp \texttt{.gitignore} để ngăn chặn việc tải lên hệ thống Git. Thay vào đó, dữ liệu được lưu trữ tập trung trên Google Drive và liên kết trực tiếp vào Google Colab trong quá trình chạy thực nghiệm.
+\end{itemize}
+
+\clearpage
+
+\subsection{Đảm bảo tính nhất quán của dữ liệu}
+\begin{itemize}
+    \item \textbf{Bảo vệ trạng thái dữ liệu (Checkpointing):} Các thông số quan trọng sau khi tiền xử lý (số lượng mẫu hợp lệ, kích thước từ vựng, \texttt{max\_seq\_length}, phân bố pixel) được đóng băng và lưu dưới định dạng \texttt{JSON}. Điều này đảm bảo tính nhất quán tuyệt đối của bộ tham số khi chuyển giao sang giai đoạn xây dựng DataLoader mà không phụ thuộc vào việc phải khởi chạy lại các script tính toán.
+    \item \textbf{Kiểm soát phiên bản dữ liệu (Data Versioning):} Tập dữ liệu đã qua tiền xử lý (\texttt{final\_cleaned \_dataset}) được đóng gói thành một bản sao lưu (snapshot) cố định trên Google Drive. Bất kỳ sự thay đổi nào trong quy trình làm sạch ở tương lai sẽ được xuất ra một phiên bản thư mục mới (ví dụ: \texttt{processed\_v2}), đảm bảo tính toàn vẹn cho các thực nghiệm đã hoàn thành.
+\end{itemize}

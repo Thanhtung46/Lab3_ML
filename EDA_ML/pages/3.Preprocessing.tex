@@ -1,0 +1,61 @@
+\section{Quy trình làm sạch và tiền xử lý dữ liệu}
+
+\subsection{Làm sạch dữ liệu}
+\textbf{Cơ sở lý thuyết:} Để đảm bảo chất lượng đầu vào cho quá trình huấn luyện, các bước làm sạch sau được áp dụng:
+\begin{itemize}
+    \item \textbf{Loại bỏ nhiễu và trùng lặp:} Đối với ảnh chụp ViX-Ray, do không có cột PatientID, nhóm sử dụng thuật toán pHash để tạo ra các vector băm cho từng ảnh chụp, sử dụng cho các bước kiểm tra sau này. Lưu ý rằng hai bức ảnh giống hệt nhau hoặc chỉ bị resize sẽ có cùng mã băm. Đối với báo cáo ViX-Ray, tiến hành làm sạch văn bản để phục vụ huấn luyện mô hình RRG-Mamba sau này.
+    \item \textbf{Xử lý dữ liệu khuyết thiếu (Missing Values):} Các mẫu chỉ có ảnh mà phần văn bản báo cáo bị trống (\textit{NaN}), tức là thiếu một trong hai phần \textit{Findings}, \textit{Impressions} hoặc cả hai sẽ bị loại khỏi tập huấn luyện.
+\end{itemize}
+
+\noindent \textbf{Thực thi và số liệu thực tế:}
+\begin{itemize}
+    \item Tổng số lượng bản ghi ban đầu: \textbf{5400} cặp-ảnh báo cáo.
+    \item Số lượng bản ghi trùng lặp : \textbf{98} cặp ảnh-báo cáo. 
+    \item Số lượng bản ghi chứa giá trị khuyết thiếu (NaN/Null) bị xử lý: \textbf{0}.
+    \item Kích thước tập dữ liệu sau khi làm sạch: \textbf{5302} cặp ảnh-báo cáo hợp lệ.
+\end{itemize}
+
+\subsection{Tiền xử lý và chuẩn hóa hình ảnh}
+Toàn bộ ảnh (được trích xuất từ định dạng gốc thông qua các thư viện xử lý ảnh y khoa chuyên dụng [12]) được thay đổi kích thước (resize) về cùng một độ phân giải tiêu chuẩn $512 \times 512$ pixel bằng thuật toán nội suy \textit{Bilinear}.
+
+\vspace{0.25cm}
+
+\noindent \textbf{Thực thi và số liệu thực tế:}
+\begin{itemize}
+    \item Phân tích độ phân giải ảnh gốc (trước resize): Độ phân giải trung bình là \textbf{[2702] x [3034]}, kích thước lớn nhất là \textbf{[3268x3580]} và nhỏ nhất là \textbf{[1732x1874]}.
+    \item Chuyển sang 3 kênh màu RGB: Sử dụng thuật toán Grayscale để đổi ảnh về 3 kênh màu RGB, phù hợp huấn luyện mô hình RRG-Mamba. \textbf{Lưu ý:} Ảnh sẽ bị resize khi gọi ra để train, không ghi đè vào ổ cứng. Nhóm có đưa ra giải pháp lưu bản snapshot trên Google Drive để tiết kiệm thời gian xử lý. Xem thêm ở chương 5.
+\end{itemize}
+\clearpage
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/resize_ViX-Ray.png}
+    \caption{So sánh ảnh gốc chưa xử lý (trái) và ảnh đã qua Resizing và RGB (phải)}
+    \label{fig:dicom_prep}
+\end{figure}
+
+\subsection{Tiền xử lý văn bản}
+\textbf{Cơ sở lý thuyết:}
+\begin{itemize}
+    \item \textbf{Chuẩn hóa văn bản:} Nhằm cung cấp ngữ cảnh lâm sàng đầy đủ nhất cho mô hình, hai trường thông tin cốt lõi của báo cáo X-quang là phần mô tả chi tiết (\texttt{findings}) và phần kết luận (\texttt{impressions}) được gộp thành một văn bản thống nhất. Toàn bộ chuỗi sau đó được chuẩn hóa về định dạng chữ in thường.
+    
+    \item \textbf{Tách từ tiếng Việt:} Khác với tiếng Anh, tiếng Việt là ngôn ngữ đơn âm tiết[6]. Để bảo toàn ngữ nghĩa y khoa, dự án sử dụng thư viện chuyên dụng \texttt{pyvi} (module \texttt{ViTokenizer}) để phân tách và nối các âm tiết thuộc cùng một từ ghép bằng dấu gạch dưới (ví dụ: "tràn\_dịch", "màng\_phổi"). Bước này giúp mô hình nhận diện đúng các thực thể y tế thay vì xử lý các âm tiết rời rạc vô nghĩa.
+    
+    \item \textbf{Xác định độ dài chuỗi tối ưu (\texttt{max\_seq\_length}):} Tiến hành thống kê số lượng token của toàn bộ các báo cáo trong tập dữ liệu. Thay vì lấy chiều dài cực đại (\texttt{max\_len}) làm chuẩn — vốn dễ bị nhiễu bởi các báo cáo ngoại lai quá dài và gây lãng phí bộ nhớ do phải đệm dư thừa — dự án quyết định chọn mốc \textbf{bách phân vị thứ 99 (99th percentile)}. Kỹ thuật này giúp tối ưu hóa ma trận tính toán trong khi vẫn đảm bảo bao phủ trọn vẹn thông tin của 99\% báo cáo[10].
+    
+    \item \textbf{Xây dựng từ vựng và lọc nhiễu:} Xây dựng bộ đếm tần suất cho toàn bộ các token đã phân tách. Các từ vựng hiếm gặp (có tần suất xuất hiện dưới 3 lần) sẽ bị loại bỏ khỏi từ điển. Quá trình này đóng vai trò quan trọng trong việc giảm nhiễu (loại bỏ lỗi chính tả, từ ngữ rườm rà), đồng thời giới hạn kích thước không gian vector đầu vào, giúp mô hình học các mẫu chẩn đoán (diagnostic patterns) mang tính phổ quát cao hơn[11].
+\end{itemize}
+
+\clearpage
+
+\noindent \textbf{Thực thi và số liệu thực tế:}
+\begin{itemize}
+    \item Thống kê độ dài báo cáo: Chiều dài trung bình là \textbf{60} từ/báo cáo; ngắn nhất là \textbf{32} từ; dài nhất là \textbf{164} từ. Dựa trên bách phân vị thứ 99 (99th percentile) của phân bố dữ liệu, (\texttt{max\_seq\_length}) cho RRG-Mamba được chọn là \textbf{97}.
+    \item Kích thước bộ từ vựng (Vocabulary size): Trước khi lọc tần suất là \textbf{591} token; sau khi loại bỏ các từ xuất hiện $<3$ lần, từ điển còn lại \textbf{354} token chuẩn y khoa.
+\end{itemize}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{images/word_distribution_ViX-Ray.png}
+    \caption{Biểu đồ phân bố độ dài số lượng từ trong các báo cáo X-quang tiếng Việt}
+    \label{fig:report_dist}
+\end{figure}

@@ -1,0 +1,31 @@
+\section{Giới thiệu}
+
+\subsection{Vấn đề và tính cấp thiết}
+Trong thực tế lâm sàng, chẩn đoán hình ảnh X-quang ngực là một trong những xét nghiệm cận lâm sàng phổ biến nhất được sử dụng trên toàn cầu [1]. Tuy nhiên, các bác sĩ chẩn đoán hình ảnh đang phải đối mặt với áp lực công việc khổng lồ do khối lượng ảnh y tế tăng nhanh vượt xa sự gia tăng nhân sự [2]. Họ vừa phải quan sát, phát hiện các bất thường vi mô trên ảnh phim, vừa phải biên dịch các phát hiện đó thành các báo cáo y tế chi tiết [3]. Quá trình lặp đi lặp lại này không chỉ tiêu tốn nhiều thời gian mà còn làm tăng nguy cơ sai sót chẩn đoán (diagnostic errors) do hội chứng mệt mỏi thị giác và suy giảm tập trung ở bác sĩ [4].
+
+Gần đây, các mô hình ngôn ngữ - thị giác (Vision-Language Models - VLM) đã cho thấy tiềm năng to lớn trong việc tự động hóa quá trình sinh báo cáo y tế [3]. Mặc dù vậy, hầu hết các hệ thống hiện tại đều được huấn luyện trên dữ liệu tiếng Anh và sử dụng kiến trúc Transformer truyền thống [5]. Điều này dẫn đến hai hạn chế lớn khi áp dụng tại Việt Nam: thứ nhất, các mô hình như GPT-4V hay Gemini có hiệu suất rất thấp (dưới 12\% độ chính xác thông tin) khi sinh báo cáo tiếng Việt do thiếu hụt ngữ liệu y khoa chuyên ngành [6]; thứ hai, kiến trúc Transformer với độ phức tạp tính toán bậc hai (quadratic complexity) gặp giới hạn về bộ nhớ khi xử lý các chuỗi văn bản dài và ảnh độ phân giải cao [7], đồng thời dễ sinh ra hiện tượng "ảo giác" (hallucination) - tức là viết ra những câu chẩn đoán không có bằng chứng trên ảnh gốc hoặc bỏ sót tổn thương nhỏ [8].
+
+\subsection{Mục tiêu nghiên cứu}
+Để giải quyết các thách thức trên, đồ án này hướng tới việc xây dựng một hệ thống AI hỗ trợ đọc X-quang ngực toàn diện cho người Việt, kết hợp giữa bài toán phát hiện vật thể và sinh ngôn ngữ tự nhiên. 
+
+Cụ thể, thay vì sử dụng kiến trúc Transformer, nhóm em lựa chọn nghiên cứu và ứng dụng bài báo \textbf{"RRG-Mamba: Efficient Radiology Report Generation with State Space Model"} làm phương pháp nòng cốt. RRG-Mamba ứng dụng mô hình Không gian Trạng thái [9] giúp xử lý chuỗi dài với độ phức tạp tuyến tính, tiết kiệm tài nguyên tính toán nhưng vẫn duy trì khả năng học biểu diễn hình ảnh - văn bản xuất sắc.
+
+\vspace{0.25cm}
+
+Mục tiêu cụ thể của dự án bao gồm:
+\begin{itemize}
+    \item \textbf{Phát hiện tổn thương:} Áp dụng các mô hình thị giác máy tính tiên tiến (YOLO, Faster R-CNN, RT-DETR) trên tập dữ liệu \textit{ViX-Ray} để khoanh vùng chính xác vị trí tổn thương trên phim X-quang.
+    \item \textbf{Sinh báo cáo tiếng Việt:} Cải tiến và huấn luyện mô hình \textit{RRG-Mamba} trên tập dữ liệu \textit{ViX-Ray} để tự động sinh bản nháp báo cáo chẩn đoán bằng tiếng Việt dựa trên đặc trưng hình ảnh.
+    \item \textbf{Kiểm tra chéo (Fact-checking):} Xây dựng cơ chế đối chiếu giữa báo cáo được sinh ra và kết quả từ mô hình phát hiện nhằm đánh dấu các câu văn thiếu bằng chứng hình ảnh hoặc cảnh báo các tổn thương có nguy cơ bị bỏ sót.
+\end{itemize}
+
+\clearpage
+
+\subsection{Bố cục báo cáo}
+Do đây là báo cáo chuyên sâu về phân tích dữ liệu (Data Report) phục vụ cho việc huấn luyện mô hình, phần còn lại của tài liệu được tổ chức bám sát theo quy trình chuẩn bị dữ liệu học máy như sau: 
+\begin{itemize}
+    \item \textbf{Phần 2 - Phương pháp và nguồn thu thập dữ liệu:} Trình bày chi tiết về nguồn gốc, phương pháp và công cụ thu thập tập dữ liệu ViX-Ray.
+    \item \textbf{Phần 3 - Quy trình làm sạch và tiền xử lý dữ liệu:} Mô tả các bước loại bỏ nhiễu, xử lý dữ liệu khuyết thiếu và chuẩn hóa dữ liệu ảnh cũng như văn bản.
+    \item \textbf{Phần 4 - Phân tích khám phá dữ liệu (EDA):} Đi sâu vào thống kê mô tả, phân bố nhãn, xử lý mất cân bằng lớp (class imbalance) và đánh giá chất lượng cho dữ liệu phi cấu trúc (ảnh X-quang và câu chữ).
+    \item \textbf{Phần 5 - Lưu trữ và quản lý dữ liệu:} Trình bày phương pháp tổ chức thư mục, đảm bảo tính nhất quán và quản lý version của dữ liệu.
+\end{itemize}

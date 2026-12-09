@@ -1,0 +1,24 @@
+# Ignored top-level directories (leading slash preserves RRG-Mamba/pycocoevalcap/meteor/data/)
+/Paper/
+/data/
+
+# OS & Python & Jupyter caches
+.DS_Store
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# LaTeX intermediate build artifacts
+*.aux
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+
+# Model weights & compiled wheels
+*.pth
+*.pt
+*.whl

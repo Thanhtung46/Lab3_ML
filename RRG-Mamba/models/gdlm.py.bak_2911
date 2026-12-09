@@ -1,0 +1,25 @@
+# [Lab03] KHUNG GIAO DIỆN cho GDLM – Global Dependency Learning Module (RRG-Mamba, IJCAI-25).
+# Repo tác giả (Eleanorhxd/RRG-Mamba @87a2a53) KHÔNG có mã GDLM; file này do nhóm tạo để TV1 (Tùng) cài đặt.
+#
+# Giao diện models/model.py đang dùng (giữ như code tác giả):
+#   GDLM(img_size=224, patch_size=4, in_chans=3, num_classes=1024, embed_dim=96,
+#        depths=[3, 6, 21, 6], num_heads=[2, 4, 8, 16])
+#   forward(x: Tensor[B, 3, 224, 224]) -> Tensor[B, 1024]     # cộng vào gbl_feats (DenseNet-121, 1024-d)
+#
+# Gợi ý: backbone kiểu VMamba (SS2D quét 4 hướng, dùng mamba_ssm.ops.selective_scan_interface.selective_scan_fn)
+# + RoPE + Dynamic Position Bias theo Hình 2 / pt (7)–(12) của bài báo; head cuối: LayerNorm -> AvgPool -> Linear(.., num_classes).
+# Lưu ý: bài báo mô tả GDLM chạy trên đặc trưng DenseNet, còn code tác giả chạy trên ảnh thô – ghi rõ lựa chọn vào báo cáo.
+# Chạy với GDLM: thêm cờ --use_gdlm vào lệnh main.py.
+import torch.nn as nn
+
+
+class GDLM(nn.Module):
+    def __init__(self, img_size=224, patch_size=4, in_chans=3, num_classes=1024, embed_dim=96,
+                 depths=(3, 6, 21, 6), num_heads=(2, 4, 8, 16), **kwargs):
+        super().__init__()
+        raise NotImplementedError(
+            'GDLM chưa được cài đặt (repo tác giả không công bố). TV1 cài đặt trong models/gdlm.py, '
+            'hoặc chạy KHÔNG có cờ --use_gdlm để dùng bản w/o GDLM.')
+
+    def forward(self, x):
+        raise NotImplementedError

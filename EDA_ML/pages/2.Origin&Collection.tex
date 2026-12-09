@@ -1,0 +1,32 @@
+\section{Phương pháp và nguồn thu thập dữ liệu}
+
+\subsection{Nguồn dữ liệu}
+\noindent Dự án sử dụng các bộ dữ liệu X-quang ngực công khai, không tiến hành thu thập dữ liệu ngoại lai hay can thiệp y tế thực tế. Nguồn dữ liệu chính để huấn luyện mô hình RRG-Mamba là tập \textbf{ViX-Ray}, được trích xuất từ hồ sơ khám bệnh tại Bệnh viện Quân y 175 và lưu trữ trên nền tảng Hugging Face (\url{MilitaryHospital175/VNMedical_bv175})[13].
+
+\vspace{0.5em}
+\noindent\textbf{Đặc tính lâm sàng và bảo mật của tập dữ liệu ViX-Ray:}
+\begin{itemize}
+    \item \textbf{Tính phong phú của dữ liệu văn bản:} Khác với phần lớn các tập dữ liệu X-quang ngực trước đây tại Việt Nam vốn chỉ tập trung vào nhãn phân loại hoặc phân vùng (classification/segmentation), tập ViX-Ray cung cấp \textbf{5.400} ảnh đi kèm với phần mô tả chi tiết (findings) và kết luận chẩn đoán (impressions) được soạn thảo trực tiếp bởi các bác sĩ chuyên khoa. Điều này cung cấp ngữ liệu lâm sàng chất lượng cao, phản ánh chính xác đặc điểm thể chất và bệnh lý của người Việt Nam.
+    \item \textbf{Bảo mật thông tin bệnh nhân (De-identification):} Để đảm bảo quyền riêng tư và tuân thủ đạo đức y tế, toàn bộ Thông tin Sức khỏe Được bảo vệ (PHI - Protected Health Information) đã được loại bỏ hoàn toàn khỏi tập dữ liệu.
+    \item \textbf{Bảo toàn siêu dữ liệu (Metadata):} Mặc dù đã ẩn danh hóa, các siêu dữ liệu có giá trị phân tích lâm sàng như tuổi (age) và giới tính (gender) vẫn được giữ lại, tạo cơ sở vững chắc cho các đánh giá nhân khẩu học và hiệu chỉnh mô hình.
+\end{itemize}
+
+\subsection{Định dạng lưu trữ và cấu trúc dữ liệu ViX-Ray}
+Để tối ưu hóa luồng trích xuất dữ liệu (data pipeline) trong quá trình huấn luyện mô hình RRG-Mamba, toàn bộ nội dung báo cáo tiếng Việt và siêu dữ liệu của tập ViX-Ray được tổ chức lưu trữ dưới các định dạng chuẩn hóa (\texttt{CSV} và \texttt{JSON}). Việc lựa chọn định dạng này đảm bảo tốc độ truy xuất cao và tương thích tuyệt đối với các thư viện xử lý dữ liệu như \texttt{pandas} và \texttt{datasets}.
+
+\begin{itemize}
+    \item \textbf{Định dạng \texttt{CSV} (Comma-Separated Values):} Được sử dụng làm tệp chỉ mục chính (index file) để quản lý cấu trúc dữ liệu dạng bảng. Theo phân tích từ \texttt{DatasetDict}, tập dữ liệu bao gồm các trường (features) trọng tâm sau:
+    \begin{itemize}
+        \item \texttt{image}: Trực tiếp trỏ đến tệp ảnh X-quang vật lý. Do tập dữ liệu đã được ẩn danh hóa và \textbf{không có cột mã bệnh nhân (Patient ID)}, nhóm tiến hành trích xuất đối tượng ảnh từ trường này và áp dụng thuật toán mã băm \texttt{pHash} để làm khóa đối chiếu (primary key) phát hiện trùng lặp.
+        \item \texttt{findings} (\textit{Kiểu văn bản}): Chứa nội dung mô tả chi tiết các dấu hiệu lâm sàng quan sát được trên ảnh.
+        \item \texttt{impressions} (\textit{Kiểu văn bản}): Chứa phần kết luận chẩn đoán cuối cùng của bác sĩ.
+        \item \texttt{Ages} (\textit{Kiểu số}): Tuổi của bệnh nhân tại thời điểm chụp X-quang.
+        \item \texttt{sex} (\textit{Kiểu phân loại}): Giới tính của bệnh nhân.
+        \item \texttt{view}, \texttt{Kỹ thuật}, \texttt{Ghi chú}: Các thông tin bổ trợ về góc chụp, kỹ thuật thực hiện và ghi chú lâm sàng từ kỹ thuật viên.
+    \end{itemize}
+    Việc lưu trữ các trường văn bản dài (\texttt{findings}, \texttt{impressions}) trong \texttt{CSV} giúp \texttt{pandas} dễ dàng thực hiện các thao tác tiền xử lý hàng loạt (vectorized operations) như kiểm tra dữ liệu khuyết thiếu (NaN), gộp chuỗi, và chuẩn hóa văn bản.
+    
+    \item \textbf{Định dạng \texttt{JSON} (JavaScript Object Notation):} Được ứng dụng để quản lý các thông số cấu hình và thống kê bán cấu trúc (semi-structured) sinh ra từ pha Phân tích khám phá dữ liệu (EDA). Cụ thể, các thông tin như danh sách từ vựng hợp lệ (sau khi lọc tần suất), bộ đếm tần suất từ (\texttt{vocab\_freq}), và các siêu tham số như độ dài chuỗi tối đa (\texttt{max\_seq\_length} = 97) được xuất ra tệp \texttt{vixray\_eda\_stats.json}. Định dạng này giúp bảo toàn nguyên vẹn cấu trúc từ điển (dictionary/hash map) và bảng mã tiếng Việt (UTF-8).
+    
+    \item \textbf{Tích hợp luồng dữ liệu (Pipeline Integration):} Sự kết hợp giữa tệp chỉ mục \texttt{CSV} và tệp cấu hình \texttt{JSON} tạo điều kiện thuận lợi để xây dựng các lớp kế thừa từ \texttt{torch.utils.data.Dataset} trong \texttt{PyTorch}. Hệ thống có thể truy vấn đường dẫn ảnh và nhãn văn bản từ tệp \texttt{CSV} để nạp dữ liệu từ đĩa cứng (on-the-fly) theo từng lô nhỏ (mini-batching), giúp tiết kiệm tối đa dung lượng RAM khi huấn luyện trên môi trường Google Colab.
+\end{itemize}
